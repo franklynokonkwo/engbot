@@ -1,70 +1,133 @@
-import asyncio
+import os
 import logging
-import sys
-
 from telegram import Update
 from telegram.ext import (
     Application,
     CommandHandler,
     MessageHandler,
+    ContextTypes,
     filters,
 )
 
-from config import TELEGRAM_BOT_TOKEN
-from handlers.commands import (
-    cmd_start, cmd_help, cmd_engineering, cmd_economy,
-    cmd_energy, cmd_agriculture, cmd_nigeria,
-    cmd_lifestyle, cmd_cleanup, cmd_global,
-)
-from handlers.messages import handle_text
-from scheduler.daily import build_scheduler
+# =====================
+# CONFIG
+# =====================
+TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
 
 logging.basicConfig(
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
     level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(name)s — %(message)s",
-    handlers=[logging.StreamHandler(sys.stdout)],
 )
 logger = logging.getLogger(__name__)
 
 
-async def main() -> None:
-    if not TELEGRAM_BOT_TOKEN:
-        logger.error("TELEGRAM_BOT_TOKEN is not set.")
-        sys.exit(1)
+# =====================
+# COMMANDS
+# =====================
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "🤖 EngBot Active\n\nSend 'hi' for daily engineering intelligence."
+    )
 
-    logger.info("Starting EngBot…")
 
-    app = Application.builder().token(TELEGRAM_BOT_TOKEN).build()
+async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "/engineering - trends\n"
+        "/economy - Nigeria business\n"
+        "/energy - energy sector\n"
+        "/agriculture - agri-tech\n"
+        "/lifestyle - global lifestyle"
+    )
 
-    app.add_handler(CommandHandler("start", cmd_start))
-    app.add_handler(CommandHandler("help", cmd_help))
-    app.add_handler(CommandHandler("engineering", cmd_engineering))
-    app.add_handler(CommandHandler("economy", cmd_economy))
-    app.add_handler(CommandHandler("energy", cmd_energy))
-    app.add_handler(CommandHandler("agriculture", cmd_agriculture))
-    app.add_handler(CommandHandler("nigeria", cmd_nigeria))
-    app.add_handler(CommandHandler("lifestyle", cmd_lifestyle))
-    app.add_handler(CommandHandler("cleanup", cmd_cleanup))
-    app.add_handler(CommandHandler("global", cmd_global))
-    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text))
 
-    scheduler = build_scheduler(app.bot)
+async def engineering(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "🔧 Mechanical Engineering Trend:\n"
+        "- AI in manufacturing is growing\n"
+        "- Smart materials research increasing\n"
+        "- Robotics automation expanding globally"
+    )
 
-    async with app:
-        scheduler.start()
-        logger.info("Bot is running. Press Ctrl+C to stop.")
-        await app.initialize()
-        await app.start()
-        await app.updater.start_polling(allowed_updates=Update.ALL_TYPES)
-        try:
-            await asyncio.Event().wait()
-        except (KeyboardInterrupt, SystemExit):
-            pass
-        finally:
-            scheduler.shutdown()
-            await app.updater.stop()
-            await app.stop()
+
+async def economy(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "📊 Nigeria Economy Insight:\n"
+        "- Fintech still leading growth\n"
+        "- Agriculture investment rising\n"
+        "- Energy sector attracting foreign interest"
+    )
+
+
+async def energy(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "⚡ Energy Update:\n"
+        "- Solar adoption increasing in Africa\n"
+        "- Oil & gas still dominant but shifting\n"
+        "- Grid modernization projects ongoing"
+    )
+
+
+async def agriculture(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "🌱 Agri-Tech Update:\n"
+        "- Smart farming sensors rising\n"
+        "- Drone farming expanding\n"
+        "- Nigeria food production tech improving"
+    )
+
+
+async def lifestyle(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "🌍 Global Lifestyle:\n"
+        "- Korea: tech-driven student culture\n"
+        "- USA: startup ecosystem strong\n"
+        "- Brazil: industrial + energy growth\n"
+        "- Thailand: tourism + tech blend"
+    )
+
+
+# =====================
+# MESSAGE HANDLER
+# =====================
+async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    text = update.message.text.lower()
+
+    if text == "hi":
+        await update.message.reply_text(
+            "👋 Good morning\n"
+            "🔧 Engineering world is evolving fast today\n"
+            "Type /engineering for updates"
+        )
+    else:
+        await update.message.reply_text(
+            "I understand commands like /help or say 'hi'"
+        )
+
+
+# =====================
+# MAIN
+# =====================
+def main():
+    if not TOKEN:
+        raise ValueError("TELEGRAM_BOT_TOKEN not set in environment variables")
+
+    app = Application.builder().token(TOKEN).build()
+
+    # Commands
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("help", help_command))
+    app.add_handler(CommandHandler("engineering", engineering))
+    app.add_handler(CommandHandler("economy", economy))
+    app.add_handler(CommandHandler("energy", energy))
+    app.add_handler(CommandHandler("agriculture", agriculture))
+    app.add_handler(CommandHandler("lifestyle", lifestyle))
+
+    # Messages
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
+
+    logger.info("Bot is running...")
+    app.run_polling()
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()

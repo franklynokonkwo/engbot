@@ -128,6 +128,5 @@ def main():
     logger.info("Bot is running...")
     app.run_polling()
 
-
 if __name__ == "__main__":
     main()
